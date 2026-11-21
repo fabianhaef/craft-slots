@@ -100,10 +100,19 @@ class Slots extends Plugin
         return Craft::t('slots', 'plugin.description');
     }
 
-    public static function getInstance(): ?self
-    {
-        return parent::getInstance();
-    }
+    // getInstance() is deliberately not overridden here. Craft 5's
+    // craft\base\Plugin::getInstance() returns ?static, so a narrowing
+    // override gained nothing there either — but on Craft 6,
+    // craft\base\Plugin::getInstance() (aliased from CraftCms\Cms\
+    // Plugin\...) returns a non-nullable CraftCms\Cms\Plugin\Contracts\
+    // PluginInterface, and PHP's covariance rules don't allow narrowing
+    // a non-nullable parent return type to a nullable child one — a
+    // fatal "Declaration ... must be compatible" at class-load time, not
+    // a runtime error, so there's no class_exists()-style guard for it.
+    // Every call site below (getPayments(), getPermission(), etc.) still
+    // resolves correctly at runtime regardless: PHP dispatches methods
+    // against the actual returned object, a real Slots instance either
+    // way, never against the declared return type.
 
     private function registerTemplateRoots(): void
     {
