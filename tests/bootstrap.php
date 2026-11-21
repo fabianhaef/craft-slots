@@ -16,8 +16,21 @@ define('CRAFT_TRANSLATIONS_PATH', __DIR__ . '/_craft/translations');
 define('CRAFT_VENDOR_PATH', dirname(__DIR__) . '/vendor');
 define('CRAFT_BASE_PATH', dirname(__DIR__));
 
-// Load Composer autoloader
-require_once CRAFT_VENDOR_PATH . '/autoload.php';
+// Load Composer autoloader. This worktree's vendor/ is a symlink to the
+// harness's shared vendor/, whose autoloader doesn't include this path
+// repository's own autoload-dev mapping (anvildev\slots\tests\ -> tests/)
+// — only "autoload" gets merged for a path-repo dependency, not
+// "autoload-dev" — so register it by hand, pointed at this checkout's
+// own tests/, not whichever one composer last generated against.
+//
+// require (not require_once): PHPUnit's own bootstrap loader has already
+// required autoload.php once by the time this runs, so require_once
+// here would return `true`, not the loader instance — and
+// ComposerAutoloaderInit*::getLoader() is idempotent (PHP's own
+// require_once guard inside that generated file prevents a real double
+// registration), so calling it again is safe.
+$loader = require CRAFT_VENDOR_PATH . '/autoload.php';
+$loader->setPsr4('anvildev\\slots\\tests\\', [__DIR__]);
 
 // Define YII_DEBUG for testing
 defined('YII_DEBUG') or define('YII_DEBUG', true);
