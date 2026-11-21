@@ -12,6 +12,11 @@ use craft\helpers\Db;
  */
 class BlackoutDateQuery extends ElementQuery
 {
+    // Craft 6 only — see ReservationQuery::elementQueryBeforeQuery()'s
+    // docblock for the full finding (beforePrepare(), which joined this
+    // table below, is never called at all on Craft 6).
+    protected string $table = 'slots_blackout_dates';
+
     public ?string $startDate = null;
     public ?string $endDate = null;
     public ?bool $isActive = null;
@@ -86,6 +91,56 @@ class BlackoutDateQuery extends ElementQuery
         }
 
         return true;
+    }
+
+    /**
+     * Craft 6 equivalent of beforePrepare() — see ReservationQuery's own
+     * elementQueryBeforeQuery() docblock for the full finding. $query (a
+     * plain Illuminate\Database\Query\Builder) replaces $subQuery/$query
+     * throughout; whereParam() (Craft's own Builder macro) replaces
+     * Db::parseParam(). The junction-table IN-subquery is executed
+     * eagerly here (craft\db\Query, genuinely still Yii-based — confirmed
+     * project-wide this session — still works fine standalone, just not
+     * passed directly into Laravel's whereIn(), which doesn't accept a
+     * Yii Query as a subquery argument) and the resulting ids passed to
+     * whereIn() as a plain array; Laravel already handles an empty array
+     * there as "no match" with no empty-IN() SQL error, same end result
+     * as the original ['in', ...] condition with no handles resolving.
+     * $table above replaces the explicit joinElementTable() call
+     * entirely.
+     */
+    protected function elementQueryBeforeQuery(): void
+    {
+        parent::elementQueryBeforeQuery();
+
+        $t = 'slots_blackout_dates';
+
+        $this->query->addSelect(["$t.startDate", "$t.endDate", "$t.isActive"]);
+
+        foreach (['startDate', 'endDate'] as $param) {
+            if ($this->$param !== null) {
+                $this->query->whereParam("$t.$param", $this->$param);
+            }
+        }
+
+        if ($this->isActive !== null) {
+            $this->query->whereParam("$t.isActive", (int) $this->isActive);
+        }
+
+        // Filter by location/employee via junction tables
+        foreach ([
+            'locationId' => ['slots_blackout_dates_locations', 'locationId', 'blackoutDateId'],
+            'employeeId' => ['slots_blackout_dates_employees', 'employeeId', 'blackoutDateId'],
+        ] as $prop => [$junctionTable, $fk, $pk]) {
+            if ($this->$prop !== null) {
+                $ids = (new \craft\db\Query())
+                    ->select([$pk])
+                    ->from("{{%$junctionTable}}")
+                    ->where(['in', $fk, (array) $this->$prop])
+                    ->column();
+                $this->query->whereIn('elements.id', $ids);
+            }
+        }
     }
 
     // statusCondition() is deliberately not overridden here. On Craft 6,
