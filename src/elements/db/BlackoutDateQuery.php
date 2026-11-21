@@ -88,12 +88,22 @@ class BlackoutDateQuery extends ElementQuery
         return true;
     }
 
-    protected function statusCondition(string $status): mixed
-    {
-        return match ($status) {
-            'active' => ['slots_blackout_dates.isActive' => true],
-            'inactive' => ['slots_blackout_dates.isActive' => false],
-            default => parent::statusCondition($status),
-        };
-    }
+    // statusCondition() is deliberately not overridden here. On Craft 6,
+    // its contract changed from returning a plain condition array to a
+    // required Closure (CraftCms\Cms\Element\Queries\Concerns\
+    // QueriesStatuses::statusCondition(): Closure) — an override here
+    // can't satisfy both platforms' contracts with one method body, and
+    // PHP checks a method's declared signature against its parent's at
+    // class-load time regardless of whether it's ever called, so
+    // there's no runtime guard for a declaration-level incompatibility
+    // like this one (see ReservationQuery::beforePrepare()'s matching
+    // comment for the same finding there).
+    //
+    // 'active'/'inactive' don't actually need statusCondition() at all,
+    // on either platform: isActive() above (applied via the standard
+    // $this->subQuery->andWhere() pattern in beforePrepare()) already
+    // does exactly this, and nothing in the codebase calls
+    // find()->status('active') (the overloaded convention
+    // statusCondition() existed to support). Removing the override
+    // loses no reachable functionality.
 }

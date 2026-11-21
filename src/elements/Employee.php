@@ -113,7 +113,16 @@ class Employee extends Element
         return parent::eagerLoadingMap($sourceElements, $handle);
     }
 
-    public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
+    // $plan is untyped (parameters only ever widen validly, never narrow
+    // — contravariance). craft\elements\db\EagerLoadPlan is a Craft 6
+    // subclass of the real parameter type (CraftCms\Cms\Element\Data\
+    // EagerLoadPlan), not an alias for it, so typing $plan that way here
+    // was already narrower than the parent's own declared type — a
+    // fatal "must be compatible" at class-load time on Craft 6 (see
+    // Reservation::setEagerLoadedElements()'s matching comment for the
+    // same finding there) — and $plan is only ever passed through to
+    // parent::setEagerLoadedElements() below unchanged.
+    public function setEagerLoadedElements(string $handle, array $elements, $plan): void
     {
         switch ($handle) {
             case 'user':

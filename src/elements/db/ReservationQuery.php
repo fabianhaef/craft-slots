@@ -144,13 +144,25 @@ class ReservationQuery extends ElementQuery implements ReservationQueryInterface
         return $this;
     }
 
-    protected function statusCondition(string $status): mixed
-    {
-        return match ($status) {
-            'confirmed', 'pending', 'cancelled', 'no_show' => ['slots_reservations.status' => $status],
-            default => parent::statusCondition($status),
-        };
-    }
+    // statusCondition() is deliberately not overridden here. On Craft 6,
+    // its contract changed from returning a plain condition array to a
+    // required Closure (CraftCms\Cms\Element\Queries\Concerns\
+    // QueriesStatuses::statusCondition(): Closure) — an override here
+    // can't satisfy both platforms' contracts with one method body (a
+    // Closure return is meaningless to Craft 5's Yii-based caller,
+    // which expects an array), and PHP checks a method's declared
+    // signature against its parent's at class-load time regardless of
+    // whether the method is ever called, so there's no runtime guard
+    // for a declaration-level incompatibility like this one.
+    //
+    // This plugin's 4 custom booking statuses ('confirmed', 'pending',
+    // 'cancelled', 'no_show') don't actually need statusCondition() at
+    // all, on either platform: every real caller filters by the
+    // dedicated reservationStatus() param below (the "simple param
+    // filters" loop in beforePrepare()), confirmed by searching the
+    // whole codebase — nothing calls find()->status('confirmed') (the
+    // overloaded convention statusCondition() existed to support).
+    // Removing the override loses no reachable functionality.
 
     protected function beforePrepare(): bool
     {
