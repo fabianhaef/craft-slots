@@ -38,7 +38,7 @@ class Employee extends Element
     }
     public static function refHandle(): ?string
     {
-        return 'employee';
+        return 'slotEmployee';
     }
     public static function hasTitles(): bool
     {

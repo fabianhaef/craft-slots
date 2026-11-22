@@ -36,7 +36,7 @@ class Schedule extends Element
     }
     public static function refHandle(): ?string
     {
-        return 'schedule';
+        return 'slotSchedule';
     }
     public static function hasTitles(): bool
     {

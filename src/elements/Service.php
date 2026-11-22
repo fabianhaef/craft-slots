@@ -98,7 +98,7 @@ class Service extends Element
 
     public static function refHandle(): ?string
     {
-        return 'service';
+        return 'slotService';
     }
 
 

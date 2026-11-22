@@ -180,7 +180,7 @@ class Reservation extends Element implements ReservationInterface
     }
     public static function refHandle(): ?string
     {
-        return 'reservation';
+        return 'slotReservation';
     }
     public static function createCondition(): \craft\elements\conditions\ElementConditionInterface
     {

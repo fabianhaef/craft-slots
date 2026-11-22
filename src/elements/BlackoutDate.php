@@ -37,7 +37,7 @@ class BlackoutDate extends Element
     }
     public static function refHandle(): ?string
     {
-        return 'blackoutDate';
+        return 'slotBlackoutDate';
     }
     public static function hasTitles(): bool
     {

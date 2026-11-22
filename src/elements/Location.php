@@ -35,7 +35,7 @@ class Location extends Element
     }
     public static function refHandle(): ?string
     {
-        return 'location';
+        return 'slotLocation';
     }
     public static function hasTitles(): bool
     {
