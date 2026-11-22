@@ -20,7 +20,13 @@ class Schedule extends Element
     use HasElementPermissions;
     use HasWeeklySchedule;
 
-    public array|string|null $workingHours = null;
+    // Craft 6: Element no longer calls init(); parent::init() also fatals.
+    // Property hook normalizes JSON strings on hydrate (same as Booked).
+    public array $workingHours = [] {
+        set(array | string | null $value) {
+            $this->workingHours = $this->normalizeWorkingHours($value);
+        }
+    }
     public ?string $startDate = null;
     public ?string $endDate = null;
     /** Sort order from assignment (set during query, not persisted on element) */
@@ -136,12 +142,6 @@ class Schedule extends Element
     public function canDuplicate(User $user): bool
     {
         return true;
-    }
-
-    public function init(): void
-    {
-        parent::init();
-        $this->workingHours = $this->normalizeWorkingHours($this->workingHours);
     }
 
     protected function permissionKey(): string

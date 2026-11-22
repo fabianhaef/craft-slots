@@ -36,6 +36,19 @@ class EmployeeQuery extends ElementQuery
         return $this;
     }
 
+    /**
+     * Employees assigned to this location, or with no location (available everywhere).
+     * Prefer this over andWhere(['or', [col => $id], [col => null]]) — Craft 6's
+     * ElementQuery andWhere() corrupts null hashes into literal "?IS? ?NULL?".
+     */
+    public ?int $matchingLocationId = null;
+
+    public function matchingLocation(?int $value): static
+    {
+        $this->matchingLocationId = $value;
+        return $this;
+    }
+
     public function serviceId(?int $value): static
     {
         $this->serviceId = $value;
@@ -65,6 +78,14 @@ class EmployeeQuery extends ElementQuery
             if ($this->$param !== null) {
                 $this->subQuery->andWhere(Db::parseParam("$t.$param", $this->$param));
             }
+        }
+
+        if ($this->matchingLocationId !== null) {
+            $this->subQuery->andWhere([
+                'or',
+                ["$t.locationId" => $this->matchingLocationId],
+                ["$t.locationId" => null],
+            ]);
         }
 
         if ($this->enabled !== null) {
@@ -123,6 +144,13 @@ class EmployeeQuery extends ElementQuery
             if ($this->$param !== null) {
                 $this->query->whereParam("$t.$param", $this->$param);
             }
+        }
+
+        if ($this->matchingLocationId !== null) {
+            $locationId = $this->matchingLocationId;
+            $this->query->where(
+                fn($q) => $q->where("$t.locationId", $locationId)->orWhereNull("$t.locationId")
+            );
         }
 
         if ($this->enabled !== null) {
