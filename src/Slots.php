@@ -72,6 +72,7 @@ class Slots extends Plugin
         parent::init();
 
         Craft::setAlias('@slots', $this->getBasePath());
+        Craft::setAlias('@anvildev/slots', $this->getBasePath());
 
         $this->controllerNamespace = Craft::$app instanceof \craft\console\Application
             ? 'anvildev\\slots\\console\\controllers'
