@@ -64,9 +64,12 @@ if (class_exists(\CraftCms\Yii2Adapter\ClassAliases::class)) {
 // set, it hard-throws ("A facade root has not been set") instead of
 // returning the source string. Stand in a container binding a
 // translate() that does the same placeholder interpolation Craft 5's
-// fallback did. No-op on Craft 5, where Illuminate\Support\Facades\
-// Facade isn't installed.
-if (class_exists(\Illuminate\Support\Facades\Facade::class)) {
+// fallback did. No-op on Craft 5, where illuminate/container isn't
+// installed — checked directly rather than via Facade::class, which
+// a Craft 5 vendor can still pull in transitively (e.g. via another
+// package depending on illuminate/support) without the rest of
+// Laravel being present.
+if (class_exists(\Illuminate\Container\Container::class) && class_exists(\Illuminate\Support\Facades\Facade::class)) {
     $container = new \Illuminate\Container\Container();
     $container->instance(\CraftCms\Cms\Translation\I18N::class, new class {
         public function translate(\Stringable|string|null $message, array $parameters = [], ?string $category = null, ?string $locale = null): string
